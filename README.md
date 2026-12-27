@@ -2,13 +2,15 @@
 
 Офлайн-приложение Star Typing для Windows 11 и Linux. Оболочка поднимает то же чистое Go-ядро, что и [Go_Web_Star_Typing](https://github.com/Teslyar75/Go_Web_Star_Typing), открывает интерфейс в окне приложения и хранит прогресс в SQLite-файле `star_typing.db`.
 
-Это **Stage 10b**: продукт `Star_Typing_GO_Version` импортирует публичный пакет `github.com/Teslyar75/Go_Web_Star_Typing/pkg/desktop` с коммита `b988fea8998736b7271d9f0f54c67db6d7c4c94f`. Сборка не требует CGO (`CGO_ENABLED=0`).
+Это **Stage 10b**: продукт `Star_Typing_GO_Version` импортирует публичный пакет `github.com/Teslyar75/Go_Web_Star_Typing/pkg/desktop`. Сборка не требует CGO (`CGO_ENABLED=0`).
 
 Связанные репозитории:
 
 - ядро и веб-сервер: [Go_Web_Star_Typing](https://github.com/Teslyar75/Go_Web_Star_Typing)
 - веб-оболочка: [Web_Star_Typing_GO_Version](https://github.com/Teslyar75/Web_Star_Typing_GO_Version)
 - эталон рабочего стола: [My_Stamina](https://github.com/Teslyar75/My_Stamina)
+
+Ядро лежит рядом: `../Go_Web_Star_Typing` (строка `replace` в `go.mod`). После публикации ядра её заменит номер версии.
 
 ## Что нужно
 
@@ -65,7 +67,7 @@ Windows 11:
 .\dist\startyping-desktop.exe
 ```
 
-Приложение слушает `127.0.0.1` на свободном порту, печатает адрес вида `http://127.0.0.1:54321` и открывает окно. На Windows 11 сначала ищется Edge, затем Chrome: запуск идёт в режиме `--app=<url>` с отдельным профилем, поэтому окно выглядит как отдельная программа. Если Chromium-браузера нет, открывается системный браузер.
+Приложение слушает `127.0.0.1:18095` (занят — любой свободный порт), печатает адрес и открывает окно. На Windows 11 сначала ищется Edge, затем Chrome: запуск идёт в режиме `--app=<url>` с отдельным профилем, поэтому окно выглядит как отдельная программа. Если Chromium-браузера нет, открывается системный браузер.
 
 Остановка: закройте консоль или нажмите Ctrl+C. Процесс корректно гасит HTTP-сервер и закрывает базу.
 
