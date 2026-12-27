@@ -1,6 +1,7 @@
 package config
 
 import (
+	"net"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -19,7 +20,7 @@ func TestParseDefaultsEphemeralPortAndUserDB(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Listen != "127.0.0.1:0" {
+	if cfg.Listen != HomePort && cfg.Listen != "127.0.0.1:0" {
 		t.Fatalf("listen %q", cfg.Listen)
 	}
 	if cfg.DataDir != dir {
@@ -124,5 +125,18 @@ func TestUserDataDirUsesPlatformLocation(t *testing.T) {
 		if got != filepath.Join(xdg, "star-typing") {
 			t.Fatalf("%q", got)
 		}
+	}
+}
+
+func TestBusyHomePortFallsBackToFree(t *testing.T) {
+	l, err := net.Listen("tcp", HomePort)
+	if err != nil {
+		t.Skip("порт уже занят открытой программой")
+	}
+	defer l.Close()
+	t.Setenv("LISTEN", "")
+	cfg, err := Parse([]string{"--data-dir", t.TempDir()}, nil)
+	if err != nil || cfg.Listen != "127.0.0.1:0" {
+		t.Fatalf("%v %q", err, cfg.Listen)
 	}
 }

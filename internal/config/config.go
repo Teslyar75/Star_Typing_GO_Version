@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -12,6 +13,10 @@ import (
 )
 
 const defaultListen = "127.0.0.1:0"
+
+// HomePort — обычный порт окна. Браузер хранит язык, вид интерфейса и место в книге отдельно для каждого
+// порта: со случайным портом программа забывала их при каждом запуске.
+const HomePort = "127.0.0.1:18095"
 
 // Config — параметры локального офлайн-приложения.
 type Config struct {
@@ -45,7 +50,7 @@ func Parse(args []string, stderr io.Writer) (Config, error) {
 	}
 
 	cfg := Config{
-		Listen:     firstNonEmpty(*listen, os.Getenv("LISTEN"), defaultListen),
+		Listen:     firstNonEmpty(*listen, os.Getenv("LISTEN"), homeListen()),
 		DataDir:    firstNonEmpty(*dataDir, os.Getenv("DATA_DIR")),
 		WebDir:     firstNonEmpty(*webDir, os.Getenv("WEB_DIR")),
 		MobileDir:  firstNonEmpty(*mobileDir, os.Getenv("MOBILE_MODULE_DIR")),
@@ -64,6 +69,16 @@ func Parse(args []string, stderr io.Writer) (Config, error) {
 	cfg.Database = filepath.Clean(cfg.Database)
 	cfg.Listen = firstListen(cfg.Listen)
 	return cfg, nil
+}
+
+// homeListen — обычный порт, а если он занят, любой свободный.
+func homeListen() string {
+	l, err := net.Listen("tcp", HomePort)
+	if err != nil {
+		return defaultListen
+	}
+	_ = l.Close()
+	return HomePort
 }
 
 // UserDataDir — пользовательский каталог данных Star Typing.
