@@ -1,0 +1,6 @@
+/startyping-desktop
+/startyping-desktop.exe
+/dist/
+/data/
+*.db
+*.db-*

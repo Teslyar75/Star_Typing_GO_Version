@@ -1,0 +1,35 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./...
+      - name: CGO-free build
+        env:
+          CGO_ENABLED: "0"
+        run: go build -trimpath -o dist/ ./cmd/...
+      - name: Linux release binary
+        if: runner.os == 'Linux'
+        run: bash scripts/build-linux.sh
+      - name: Windows release binary
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./scripts/build-windows.ps1
