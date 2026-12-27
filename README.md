@@ -10,7 +10,7 @@
 - веб-оболочка: [Web_Star_Typing_GO_Version](https://github.com/Teslyar75/Web_Star_Typing_GO_Version)
 - эталон рабочего стола: [My_Stamina](https://github.com/Teslyar75/My_Stamina)
 
-Ядро лежит рядом: `../Go_Web_Star_Typing` (строка `replace` в `go.mod`). После публикации ядра её заменит номер версии.
+Версия ядра закреплена в `go.mod`. Чтобы править ядро рядом, создайте `go.work` с папками проекта и `../Go_Web_Star_Typing`.
 
 ## Что нужно
 
