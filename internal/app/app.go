@@ -70,13 +70,13 @@ func Run(ctx context.Context, cfg config.Config, ready ReadyFunc) error {
 		fmt.Fprintf(os.Stderr, "Не удалось открыть окно: %v\nОткройте адрес вручную: %s\n", err, url)
 	}
 
-	waitForStop(ctx, session)
+	waitForStop(ctx, session, profile)
 	quiet, done := context.WithTimeout(context.Background(), 15*time.Second)
 	defer done()
 	return srv.Shutdown(quiet)
 }
 
-func waitForStop(ctx context.Context, session *launcher.Session) {
+func waitForStop(ctx context.Context, session *launcher.Session, profile string) {
 	if session == nil || session.Mode != launcher.ModeApp || session.Cmd == nil {
 		<-ctx.Done()
 		return
@@ -91,7 +91,37 @@ func waitForStop(ctx context.Context, session *launcher.Session) {
 	case <-ctx.Done():
 	case <-done:
 		if time.Since(started) < windowAlive {
-			<-ctx.Done()
+			waitProfile(ctx, profile)
+		}
+	}
+}
+
+// Как часто проверять, что браузер с профилем программы ещё открыт.
+var profilePoll = 2 * time.Second
+
+// waitProfile ждёт, пока закроется уже работавший браузер, которому досталось наше окно:
+// запущенный процесс в этом случае выходит сразу, и без проверки программа оставалась жить без окна.
+// Браузер держит в профиле файл lockfile (Windows) или SingletonLock (Linux, macOS).
+func waitProfile(ctx context.Context, profile string) {
+	open := func() bool {
+		for _, name := range []string{"lockfile", "SingletonLock"} {
+			if _, err := os.Lstat(filepath.Join(profile, name)); !os.IsNotExist(err) {
+				return true
+			}
+		}
+		return false
+	}
+	if !open() { // окно не появилось: адрес можно открыть вручную
+		<-ctx.Done()
+		return
+	}
+	tick := time.NewTicker(profilePoll)
+	defer tick.Stop()
+	for open() {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
 		}
 	}
 }
