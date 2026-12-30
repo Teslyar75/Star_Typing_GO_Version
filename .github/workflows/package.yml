@@ -1,5 +1,5 @@
-# Готовые программы для скачивания. Пакет для Ubuntu перед выпуском ставится на чистую Ubuntu
-# и проверяется: открывается ли интерфейс, на месте ли словари, ставятся ли сами живые голоса.
+# Готовые программы для скачивания. Пакеты перед выпуском ставятся на чистые Ubuntu и Fedora
+# и проверяются: открывается ли интерфейс, на месте ли словари, ставятся ли сами живые голоса.
 name: Пакеты
 
 on:
@@ -24,6 +24,9 @@ jobs:
           case "$version" in [0-9]*) ;; *) version="0.0.${GITHUB_RUN_NUMBER}" ;; esac
           bash scripts/build-deb.sh "$version" amd64
           bash scripts/build-deb.sh "$version" arm64
+          sudo apt-get update -q && sudo apt-get install -y -q rpm
+          bash scripts/build-rpm.sh "$version" amd64
+          bash scripts/build-rpm.sh "$version" arm64
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o dist/star-typing-windows.exe ./cmd/startyping-desktop
           ls -la dist
       - uses: actions/upload-artifact@v4
@@ -50,9 +53,38 @@ jobs:
       - name: Запустить и проверить
         run: bash packaging/linux/check.sh
 
+  fedora:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: { version: ["44", "45"] }
+    runs-on: ubuntu-latest
+    container: "fedora:${{ matrix.version }}"
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: packages, path: dist }
+      - name: Поставить одной командой
+        run: |
+          dnf install -y ./dist/star-typing-fedora-x86_64.rpm
+          rpm -V star-typing
+          dnf install -y -q desktop-file-utils util-linux
+          desktop-file-validate /usr/share/applications/star-typing.desktop
+      - name: Запустить и проверить обычным пользователем
+        run: |
+          useradd -m pilot
+          install -o pilot -m 755 packaging/linux/check.sh /home/pilot/check.sh
+          runuser -l pilot -c "bash ~/check.sh"
+      - name: Удалить — прогресс остаётся
+        run: |
+          dnf remove -y star-typing
+          test ! -e /usr/bin/star-typing && test ! -e /usr/libexec/star-typing
+          test -s /home/pilot/.local/share/star-typing/star_typing.db
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: ubuntu
+    needs: [ubuntu, fedora]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:

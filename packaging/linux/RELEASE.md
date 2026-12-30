@@ -8,6 +8,16 @@ wget -O /tmp/star-typing.deb https://github.com/Teslyar75/Star_Typing_GO_Version
 
 Дальше программа есть в меню приложений: **Star Typing**.
 
+## Fedora — одной командой
+
+Откройте «Терминал», вставьте строку и нажмите Enter. Fedora один раз спросит ваш пароль.
+
+```bash
+curl -fL -o /tmp/star-typing.rpm https://github.com/Teslyar75/Star_Typing_GO_Version/releases/latest/download/star-typing-fedora-x86_64.rpm && sudo dnf install -y /tmp/star-typing.rpm && star-typing
+```
+
+Дальше программа есть в меню приложений: **Star Typing**.
+
 ## Windows
 
 Скачайте `star-typing-windows.exe` и запустите. Если Windows предупредит о неизвестном издателе: «Подробнее» → «Выполнить в любом случае».
