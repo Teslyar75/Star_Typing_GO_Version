@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Star Typing
+Comment=Слепая печать, языки, скорочтение и курсы
+Exec=star-typing
+Icon=star-typing
+Terminal=false
+Categories=Education;
+Keywords=typing;печать;english;языки;
+StartupNotify=false
+Actions=stop;
+
+[Desktop Action stop]
+Name=Закрыть Star Typing
+Exec=star-typing --stop

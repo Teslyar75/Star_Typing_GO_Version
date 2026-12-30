@@ -1,0 +1,31 @@
+#!/bin/sh
+# Запуск Star Typing. Всё недостающее программа ставит сама, в домашнюю папку и без пароля.
+data="${XDG_DATA_HOME:-$HOME/.local/share}/star-typing"
+voice="$data/voice"
+log="$data/voice-install.log"
+
+if [ "$1" = "--stop" ]; then
+    pkill -u "$(id -u)" -x startyping-desk || true
+    exit 0
+fi
+
+# Живые голоса: небольшая программа edge-tts. Ставится в фоне при первом запуске, раз в две недели
+# обновляется. Пока её нет или нет интернета, читает голос браузера.
+prepare_voice() {
+    mkdir -p "$data" || return
+    mkdir "$data/.voice-lock" 2>/dev/null || {
+        # замок остался от прерванной установки
+        find "$data/.voice-lock" -maxdepth 0 -mmin +30 -exec rmdir {} \; 2>/dev/null
+        return
+    }
+    {
+        [ -x "$voice/bin/pip" ] || python3 -m venv --clear "$voice"
+        "$voice/bin/pip" install --quiet --disable-pip-version-check --upgrade edge-tts && touch "$voice/.updated"
+    } >"$log" 2>&1
+    rmdir "$data/.voice-lock"
+}
+if [ ! -x "$voice/bin/edge-tts" ] || [ -n "$(find "$voice/.updated" -mtime +14 2>/dev/null)" ]; then
+    prepare_voice &
+fi
+
+EDGE_TTS="$voice/bin/edge-tts" exec /opt/star-typing/startyping-desktop "$@"

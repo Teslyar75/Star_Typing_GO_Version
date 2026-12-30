@@ -1,0 +1,63 @@
+# Готовые программы для скачивания. Пакет для Ubuntu перед выпуском ставится на чистую Ubuntu
+# и проверяется: открывается ли интерфейс, на месте ли словари, ставятся ли сами живые голоса.
+name: Пакеты
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["agent/**"]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - name: Собрать
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          case "$version" in [0-9]*) ;; *) version="0.0.${GITHUB_RUN_NUMBER}" ;; esac
+          bash scripts/build-deb.sh "$version" amd64
+          bash scripts/build-deb.sh "$version" arm64
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o dist/star-typing-windows.exe ./cmd/startyping-desktop
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with: { name: packages, path: dist/, if-no-files-found: error }
+
+  ubuntu:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-22.04, ubuntu-24.04] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: packages, path: dist }
+      - name: Поставить одной командой
+        run: |
+          sudo apt-get remove -y python3-venv >/dev/null 2>&1 || true
+          sudo apt-get update -q
+          sudo apt-get install -y ./dist/star-typing-ubuntu-amd64.deb
+          sudo apt-get install -y -q desktop-file-utils
+          desktop-file-validate /usr/share/applications/star-typing.desktop
+      - name: Запустить и проверить
+        run: bash packaging/linux/check.sh
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: ubuntu
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: packages, path: dist }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Star Typing ${GITHUB_REF_NAME#v}" --notes-file packaging/linux/RELEASE.md

@@ -4,9 +4,12 @@ package app
 import (
 	"context"
 	"fmt"
+	"io"
 	"log/slog"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/Teslyar75/Go_Web_Star_Typing/pkg/desktop"
@@ -34,6 +37,16 @@ func Run(ctx context.Context, cfg config.Config, ready ReadyFunc) error {
 		}
 	}
 
+	note := cfg.Database + ".running"
+	if url := running(note); url != "" { // вторая копия не нужна: показываем уже открытую
+		fmt.Printf("Star Typing уже работает: %s\n", url)
+		if ready != nil {
+			ready(url, cfg.Database)
+		}
+		_, err := launcher.Open(launcher.Options{URL: url, UserDataDir: filepath.Join(cfg.DataDir, "browser-profile"), NoBrowser: cfg.NoBrowser})
+		return err
+	}
+
 	srv, err := desktop.Start(ctx, desktop.Options{
 		Database:   cfg.Database,
 		DataDir:    cfg.DataDir,
@@ -52,6 +65,9 @@ func Run(ctx context.Context, cfg config.Config, ready ReadyFunc) error {
 	}()
 
 	url := srv.URL()
+	if err := os.WriteFile(note, []byte(url+"\n"), 0o600); err == nil {
+		defer os.Remove(note)
+	}
 	slog.Info("Star Typing desktop", "url", url, "db", cfg.Database)
 	fmt.Printf("Star Typing: %s\n", url)
 	fmt.Printf("База: %s\n", cfg.Database)
@@ -74,6 +90,27 @@ func Run(ctx context.Context, cfg config.Config, ready ReadyFunc) error {
 	quiet, done := context.WithTimeout(context.Background(), 15*time.Second)
 	defer done()
 	return srv.Shutdown(quiet)
+}
+
+// running — адрес программы, которая уже открыла эту базу, или пустая строка.
+// Она оставляет его рядом с базой; файл мог остаться после сбоя, поэтому адрес проверяем.
+func running(note string) string {
+	raw, err := os.ReadFile(note)
+	url := strings.TrimSpace(string(raw))
+	if err != nil || !strings.HasPrefix(url, "http://127.0.0.1:") {
+		return ""
+	}
+	client := http.Client{Timeout: 2 * time.Second}
+	res, err := client.Get(url + "/api/tts/voices") // так отвечает только Star Typing
+	if err != nil {
+		return ""
+	}
+	defer res.Body.Close()
+	head, _ := io.ReadAll(io.LimitReader(res.Body, 64<<10))
+	if res.StatusCode != http.StatusOK || !strings.Contains(string(head), "ru-RU-DmitryNeural") {
+		return ""
+	}
+	return url
 }
 
 func waitForStop(ctx context.Context, session *launcher.Session, profile string) {
