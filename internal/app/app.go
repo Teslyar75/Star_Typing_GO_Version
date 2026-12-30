@@ -4,9 +4,13 @@ package app
 import (
 	"context"
 	"fmt"
+	"io"
 	"log/slog"
+	"net"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/Teslyar75/Go_Web_Star_Typing/pkg/desktop"
@@ -32,6 +36,15 @@ func Run(ctx context.Context, cfg config.Config, ready ReadyFunc) error {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			return err
 		}
+	}
+
+	if url := running(cfg.Listen); url != "" { // вторая копия не нужна: показываем уже открытую
+		fmt.Printf("Star Typing уже работает: %s\n", url)
+		if ready != nil {
+			ready(url, cfg.Database)
+		}
+		_, err := launcher.Open(launcher.Options{URL: url, UserDataDir: filepath.Join(cfg.DataDir, "browser-profile"), NoBrowser: cfg.NoBrowser})
+		return err
 	}
 
 	srv, err := desktop.Start(ctx, desktop.Options{
@@ -74,6 +87,29 @@ func Run(ctx context.Context, cfg config.Config, ready ReadyFunc) error {
 	quiet, done := context.WithTimeout(context.Background(), 15*time.Second)
 	defer done()
 	return srv.Shutdown(quiet)
+}
+
+// running — адрес уже запущенной программы этого пользователя или пустая строка.
+func running(listen string) string {
+	host, port, err := net.SplitHostPort(listen)
+	if err != nil || port == "0" {
+		return ""
+	}
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	url := "http://" + net.JoinHostPort(host, port)
+	client := http.Client{Timeout: 700 * time.Millisecond}
+	res, err := client.Get(url + "/api/tts/voices") // так отвечает только Star Typing
+	if err != nil {
+		return ""
+	}
+	defer res.Body.Close()
+	head, _ := io.ReadAll(io.LimitReader(res.Body, 64<<10))
+	if res.StatusCode != http.StatusOK || !strings.Contains(string(head), "ru-RU-DmitryNeural") {
+		return ""
+	}
+	return url
 }
 
 func waitForStop(ctx context.Context, session *launcher.Session, profile string) {
