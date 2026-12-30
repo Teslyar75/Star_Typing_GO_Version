@@ -27,7 +27,8 @@ else
     echo "::warning::сервис голосов не ответил машине GitHub — программа в этом случае читает голосом браузера"
 fi
 
-star-typing --no-browser | grep -q "уже работает" || { echo "вторая копия не узнала первую"; exit 1; }
+timeout 20 star-typing --no-browser > second.log 2>&1 || true
+grep -q "уже работает" second.log || { echo "вторая копия не узнала первую"; exit 1; }
 star-typing --stop
 for _ in $(seq 20); do curl -sf "$base/" -o /dev/null || { echo "остановлена"; exit 0; }; sleep 1; done
 echo "не остановилась"; exit 1

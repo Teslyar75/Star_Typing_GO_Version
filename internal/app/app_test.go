@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -212,4 +213,29 @@ func createText(t *testing.T, client *http.Client, base, token string) string {
 func jsonNumber(n float64) string {
 	b, _ := json.Marshal(n)
 	return string(b)
+}
+
+func TestSecondStartShowsTheFirstProgram(t *testing.T) {
+	dir := t.TempDir()
+	cfg := config.Config{Listen: "127.0.0.1:0", DataDir: dir, Database: filepath.Join(dir, "star_typing.db"), NoBrowser: true}
+	ctx, stop := context.WithCancel(context.Background())
+	first := make(chan string, 1)
+	done := make(chan error, 1)
+	go func() { done <- app.Run(ctx, cfg, func(url, _ string) { first <- url }) }()
+	url := <-first
+
+	second := ""
+	if err := app.Run(context.Background(), cfg, func(u, _ string) { second = u }); err != nil {
+		t.Fatal(err)
+	}
+	if second != url {
+		t.Fatalf("вторая копия открыла %q, а работает %q", second, url)
+	}
+	stop()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(cfg.Database + ".running"); !os.IsNotExist(err) {
+		t.Fatal("после остановки адрес не убран")
+	}
 }

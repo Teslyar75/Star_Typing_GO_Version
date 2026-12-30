@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -38,7 +37,8 @@ func Run(ctx context.Context, cfg config.Config, ready ReadyFunc) error {
 		}
 	}
 
-	if url := running(cfg.Listen); url != "" { // вторая копия не нужна: показываем уже открытую
+	note := cfg.Database + ".running"
+	if url := running(note); url != "" { // вторая копия не нужна: показываем уже открытую
 		fmt.Printf("Star Typing уже работает: %s\n", url)
 		if ready != nil {
 			ready(url, cfg.Database)
@@ -65,6 +65,9 @@ func Run(ctx context.Context, cfg config.Config, ready ReadyFunc) error {
 	}()
 
 	url := srv.URL()
+	if err := os.WriteFile(note, []byte(url+"\n"), 0o600); err == nil {
+		defer os.Remove(note)
+	}
 	slog.Info("Star Typing desktop", "url", url, "db", cfg.Database)
 	fmt.Printf("Star Typing: %s\n", url)
 	fmt.Printf("База: %s\n", cfg.Database)
@@ -89,17 +92,15 @@ func Run(ctx context.Context, cfg config.Config, ready ReadyFunc) error {
 	return srv.Shutdown(quiet)
 }
 
-// running — адрес уже запущенной программы этого пользователя или пустая строка.
-func running(listen string) string {
-	host, port, err := net.SplitHostPort(listen)
-	if err != nil || port == "0" {
+// running — адрес программы, которая уже открыла эту базу, или пустая строка.
+// Она оставляет его рядом с базой; файл мог остаться после сбоя, поэтому адрес проверяем.
+func running(note string) string {
+	raw, err := os.ReadFile(note)
+	url := strings.TrimSpace(string(raw))
+	if err != nil || !strings.HasPrefix(url, "http://127.0.0.1:") {
 		return ""
 	}
-	if host == "" {
-		host = "127.0.0.1"
-	}
-	url := "http://" + net.JoinHostPort(host, port)
-	client := http.Client{Timeout: 700 * time.Millisecond}
+	client := http.Client{Timeout: 2 * time.Second}
 	res, err := client.Get(url + "/api/tts/voices") // так отвечает только Star Typing
 	if err != nil {
 		return ""
