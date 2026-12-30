@@ -1,8 +1,9 @@
 # Star Typing — программа для компьютера
 
-Тренажёр слепой печати, иностранные языки, скорочтение, курсы программирования, радио и бортовой ИИ. Работает на Ubuntu, Debian и Windows. Словари, уроки и база уже внутри одного файла, прогресс хранится на вашем компьютере.
+Тренажёр слепой печати, иностранные языки, скорочтение, курсы программирования, радио и бортовой ИИ. Работает на Ubuntu, Debian, Fedora и Windows. Словари, уроки и база уже внутри одного файла, прогресс хранится на вашем компьютере.
 
 - [Установка на Ubuntu](#установка-на-ubuntu)
+- [Установка на Fedora](#установка-на-fedora)
 - [Установка на Windows](#установка-на-windows)
 - [Первый запуск](#первый-запуск)
 - [Обновить, перенести, удалить](#обновить-перенести-удалить)
@@ -13,7 +14,7 @@
 
 | | |
 |---|---|
-| Система | Ubuntu 22.04 и 24.04 (проверено), Windows 11. На Debian 12 и Windows 10 должна работать, но не проверялась |
+| Система | Ubuntu 22.04 и 24.04, Fedora 44 и 45 (проверено), Windows 11. На Debian 12 и Windows 10 должна работать, но не проверялась |
 | Процессор | обычный 64-битный (Intel, AMD); для Linux есть и сборка под ARM |
 | Место на диске | около 300 МБ |
 | Браузер | любой современный. С Chrome, Chromium или Edge программа откроется отдельным окном |
@@ -50,6 +51,35 @@ wget -O /tmp/star-typing.deb https://github.com/Teslyar75/Star_Typing_GO_Version
 - из хранилища Ubuntu, если этого ещё нет: `python3-venv`, `xdg-utils`, `procps`, `ca-certificates`;
 - при первом запуске, без пароля — `edge-tts` для живых голосов, в папку `~/.local/share/star-typing/voice`. Обычно это занимает до минуты; пока голосов нет, читает голос браузера.
 
+## Установка на Fedora
+
+### Способ 1. Одной командой
+
+1. Откройте «Терминал»: клавиша Super (с логотипом), наберите «терминал» и нажмите Enter.
+2. Скопируйте строку целиком, вставьте её (Ctrl+Shift+V) и нажмите Enter:
+
+```bash
+curl -fL -o /tmp/star-typing.rpm https://github.com/Teslyar75/Star_Typing_GO_Version/releases/latest/download/star-typing-fedora-x86_64.rpm && sudo dnf install -y /tmp/star-typing.rpm && star-typing
+```
+
+3. Введите пароль от компьютера, когда Fedora его спросит. Символы при вводе не видны — так и должно быть.
+
+Программа установится и сразу откроется, недостающее Fedora доставит сама. Дальше запускайте её из меню приложений.
+
+На компьютере с процессором ARM замените в строке `x86_64` на `aarch64`.
+
+### Способ 2. Мышью
+
+Скачайте `star-typing-fedora-x86_64.rpm` со [страницы загрузки](https://github.com/Teslyar75/Star_Typing_GO_Version/releases/latest), щёлкните по нему дважды и нажмите «Установить». Если «Центр приложений» файл не открывает, используйте первый способ.
+
+### Что ставится
+
+- сама программа — в `/usr/libexec/star-typing`, команда `star-typing` и значок в меню;
+- из хранилища Fedora, если этого ещё нет: `python3`, `python3-pip`, `xdg-utils`, `procps-ng`, `ca-certificates`;
+- при первом запуске, без пароля — `edge-tts` для живых голосов, как на Ubuntu.
+
+В Fedora сразу стоит Firefox: программа откроется в нём вкладкой. Для отдельного окна поставьте Chromium: `sudo dnf install -y chromium`.
+
 ## Установка на Windows
 
 1. Откройте [страницу загрузки](https://github.com/Teslyar75/Star_Typing_GO_Version/releases/latest) и скачайте `star-typing-windows.exe`.
@@ -74,15 +104,15 @@ pip install edge-tts
 
 **Запустить снова:** меню приложений → Star Typing (на Windows — тот же файл). Если программа уже работает, она просто покажет свою страницу.
 
-**Закрыть.** Если программа открыта отдельным окном, закройте его. Если она открылась вкладкой браузера, на Ubuntu щёлкните правой кнопкой по значку → «Закрыть Star Typing» или выполните `star-typing --stop`; на Windows закройте чёрное окно.
+**Закрыть.** Если программа открыта отдельным окном, закройте его. Если она открылась вкладкой браузера, на Linux щёлкните правой кнопкой по значку → «Закрыть Star Typing» или выполните `star-typing --stop`; на Windows закройте чёрное окно.
 
 ## Обновить, перенести, удалить
 
-| Задача | Ubuntu | Windows |
+| Задача | Ubuntu и Fedora | Windows |
 |---|---|---|
 | Обновить | закройте программу и повторите команду установки | закройте программу и замените файл новым |
 | Где прогресс | `~/.local/share/star-typing` | `%LOCALAPPDATA%\StarTyping` |
-| Удалить программу | `sudo apt remove star-typing` | удалите файл |
+| Удалить программу | Ubuntu: `sudo apt remove star-typing`, Fedora: `sudo dnf remove star-typing` | удалите файл |
 
 При обновлении и удалении прогресс остаётся. Чтобы перенести его на другой компьютер, закройте программу и скопируйте папку с прогрессом. Главный файл в ней — `star_typing.db`. Там же лежит ключ `jwt_secret`: никому его не передавайте. Чтобы стереть прогресс, удалите папку — вернуть его потом нельзя.
 
@@ -92,7 +122,7 @@ pip install edge-tts
 
 **Программа открывается вкладкой, а хочется окном.** Поставьте Chrome, Chromium или Edge и запустите программу снова.
 
-**Нет живого голоса.** Проверьте интернет и подождите минуту после первого запуска. Если не помогло, на Ubuntu причина записана здесь:
+**Нет живого голоса.** Проверьте интернет и подождите минуту после первого запуска. Если не помогло, на Linux причина записана здесь:
 
 ```bash
 cat ~/.local/share/star-typing/voice-install.log
@@ -125,6 +155,7 @@ star-typing --stop; rm -rf ~/.local/share/star-typing/voice ~/.local/share/star-
 ```bash
 bash scripts/build-linux.sh                 # dist/startyping-desktop
 bash scripts/build-deb.sh 1.2.3 amd64       # dist/star-typing-ubuntu-amd64.deb, нужен dpkg-deb
+bash scripts/build-rpm.sh 1.2.3 amd64       # dist/star-typing-fedora-x86_64.rpm, нужен rpmbuild
 ```
 
 ```powershell
@@ -135,7 +166,7 @@ powershell -File scripts/build-windows.ps1  # dist\startyping-desktop.exe
 
 ### Выпуск
 
-Метка вида `v1.2.3` запускает [сборку пакетов](.github/workflows/package.yml): пакет ставится на чистые Ubuntu 22.04 и 24.04, [проверяется](packaging/linux/check.sh) и только потом выкладывается.
+Метка вида `v1.2.3` запускает [сборку пакетов](.github/workflows/package.yml): пакеты ставятся на чистые Ubuntu 22.04 и 24.04, Fedora 44 и 45, [проверяются](packaging/linux/check.sh) и только потом выкладываются.
 
 ### Общая база с Go_Web_Star_Typing
 
